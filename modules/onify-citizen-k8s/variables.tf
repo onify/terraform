@@ -61,6 +61,25 @@ variable "onify_app_envs" {
   default = { ONIFY_API_URL_INTERNAL = "http://onify-citizen-api:8181" }
 }
 
+variable "gateway_statefulset" {
+  description = "Run Gateway as a single <namespace>-hub-gateway StatefulSet. Supply the governing Service name. Registry Secret names reference credentials already present in the workload namespace."
+  type = object({
+    service_name       = string
+    image_pull_policy  = optional(string)
+    image_pull_secrets = optional(list(string), [])
+  })
+  default = null
+
+  validation {
+    condition = var.gateway_statefulset == null ? true : (
+      length(var.gateway_statefulset.service_name) <= 63 &&
+      can(regex("^[a-z]([-a-z0-9]*[a-z0-9])?$", var.gateway_statefulset.service_name)) &&
+      (var.gateway_statefulset.image_pull_policy == null ? true : contains(["Always", "IfNotPresent", "Never"], var.gateway_statefulset.image_pull_policy))
+    )
+    error_message = "Set a valid governing Service name and an optional Kubernetes image pull policy."
+  }
+}
+
 variable "onify_gateway_envs" {
   type    = map(string)
   default = {}

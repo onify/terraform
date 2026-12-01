@@ -37,9 +37,9 @@ run "plan_existing_cluster" {
 
   assert {
     condition = (
-      length(kubernetes_deployment_v1.onify-gateway.spec[0].template[0].spec[0].volume) == 0 &&
-      length(kubernetes_deployment_v1.onify-gateway.spec[0].template[0].spec[0].container[0].volume_mount) == 0 &&
-      kubernetes_deployment_v1.onify-gateway.spec[0].template[0].spec[0].container[0].env_from[0].secret_ref[0].name == "gateway-runtime" &&
+      length(kubernetes_deployment_v1.onify-gateway[0].spec[0].template[0].spec[0].volume) == 0 &&
+      length(kubernetes_deployment_v1.onify-gateway[0].spec[0].template[0].spec[0].container[0].volume_mount) == 0 &&
+      kubernetes_deployment_v1.onify-gateway[0].spec[0].template[0].spec[0].container[0].env_from[0].secret_ref[0].name == "gateway-runtime" &&
       length(kubernetes_secret.registry) == 0
     )
     error_message = "The gateway must run without infra-managed files and optional registry credentials."
@@ -63,7 +63,7 @@ run "instance_service_and_registry_credentials" {
         kubernetes_stateful_set.onify-api.spec[0].template[0].spec[0],
         kubernetes_stateful_set.onify-worker.spec[0].template[0].spec[0],
         kubernetes_stateful_set.onify-app.spec[0].template[0].spec[0],
-        kubernetes_deployment_v1.onify-gateway.spec[0].template[0].spec[0]
+        kubernetes_deployment_v1.onify-gateway[0].spec[0].template[0].spec[0]
       ] : pod.image_pull_secrets[0].name == "onify-regcred" && pod.container[0].image_pull_policy == "Always"])
     )
     error_message = "Use the instance Elasticsearch Service and apply the registry credentials and pull policy to all four workloads."
@@ -123,4 +123,31 @@ run "reject_invalid_hostname" {
   command = plan
   variables { custom_hostname = ["https://portal.example.se/api"] }
   expect_failures = [var.custom_hostname]
+}
+
+run "stable_gateway_identity" {
+  command = plan
+  variables {
+    image_pull_policy = "IfNotPresent"
+    gateway_statefulset = {
+      service_name       = "example-test-hub-gateway"
+      image_pull_policy  = "Always"
+      image_pull_secrets = ["gateway-reader"]
+    }
+  }
+
+  assert {
+    condition = (
+      length(kubernetes_deployment_v1.onify-gateway) == 0 &&
+      kubernetes_stateful_set_v1.onify-gateway[0].metadata[0].name == "example-test-hub-gateway" &&
+      kubernetes_stateful_set_v1.onify-gateway[0].spec[0].service_name == "example-test-hub-gateway" &&
+      kubernetes_service_v1.onify-gateway.spec[0].selector.app == kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].metadata[0].labels.app &&
+      kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].container[0].image == var.onify_gateway_image &&
+      kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].container[0].image_pull_policy == "Always" &&
+      kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].image_pull_secrets[0].name == "gateway-reader" &&
+      kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].container[0].env_from[0].secret_ref[0].name == "gateway-runtime" &&
+      kubernetes_stateful_set.onify-app.spec[0].template[0].spec[0].container[0].image_pull_policy == "IfNotPresent"
+    )
+    error_message = "The stable Gateway must use its selected credentials and image policy, preserve its runtime environment and receive Service traffic."
+  }
 }

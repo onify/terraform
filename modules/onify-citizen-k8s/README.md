@@ -92,6 +92,8 @@ In the calling root, configure the Kubernetes provider and set the four image re
 
 Use the three environment maps for workload settings. Protect Terraform state and saved plans when specifying credentials directly. API and worker share `onify_api_envs`. Use `runtime_secrets` to reference existing namespace Secrets by name for the API, app or gateway. Explicit environment entries take precedence. The gateway listens on port 8686.
 
+Gateway normally runs as a Deployment. Set `gateway_statefulset.service_name` to the governing Service name to use a single pod named `<namespace>-hub-gateway-0`. Use `gateway_service_selector` for Service aliases that route to this pod. The optional `gateway_statefulset.image_pull_policy` and `gateway_statefulset.image_pull_secrets` configure image pulls for this workload.
+
 ## Cluster-managed environments
 
 Set `environment_profile` to the name of a platform-owned ConfigMap in `kube-system`. Its `profile.json` data entry identifies the cluster and describes its existing wildcard DNS domain, storage provisioner, Gateway API ListenerSet support and cert-manager HTTP-01 account. The module reads the profile to provision the namespace's Elasticsearch instance and PVC, network policies, exact HTTP/HTTPS listeners, routes and certificate. The `url` output is the public Citizen endpoint.
