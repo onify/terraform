@@ -151,3 +151,22 @@ run "stable_gateway_identity" {
     error_message = "The stable Gateway must use its selected credentials and image policy, preserve its runtime environment and receive Service traffic."
   }
 }
+
+run "migrate_running_gateway" {
+  command = plan
+  variables {
+    gateway_statefulset = {
+      service_name      = "example-test-hub-gateway"
+      retain_deployment = true
+    }
+  }
+  assert {
+    condition = (
+      kubernetes_deployment_v1.onify-gateway[0].metadata[0].name == "example-test-gateway" &&
+      kubernetes_deployment_v1.onify-gateway[0].spec[0].selector[0].match_labels.app == "example-test-gateway" &&
+      kubernetes_stateful_set_v1.onify-gateway[0].spec[0].selector[0].match_labels.app == "example-test-hub-gateway" &&
+      output.gateway_service_selector.app == "example-test-hub-gateway"
+    )
+    error_message = "During migration the existing Deployment must keep its identity while Services switch to the new StatefulSet."
+  }
+}

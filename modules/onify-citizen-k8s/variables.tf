@@ -67,6 +67,7 @@ variable "gateway_statefulset" {
     service_name       = string
     image_pull_policy  = optional(string)
     image_pull_secrets = optional(list(string), [])
+    retain_deployment  = optional(bool, false)
   })
   default = null
 

@@ -94,6 +94,8 @@ Use the three environment maps for workload settings. Protect Terraform state an
 
 Gateway normally runs as a Deployment. Set `gateway_statefulset.service_name` to the governing Service name to use a single pod named `<namespace>-hub-gateway-0`. Use `gateway_service_selector` for Service aliases that route to this pod. The optional `gateway_statefulset.image_pull_policy` and `gateway_statefulset.image_pull_secrets` configure image pulls for this workload.
 
+To migrate a running Gateway, set `gateway_statefulset.retain_deployment = true` on the first apply. This keeps the old Deployment available while Services switch to the ready StatefulSet. Verify the Service endpoints and application traffic, then set the flag to `false` and apply to retire the Deployment.
+
 ## Cluster-managed environments
 
 Set `environment_profile` to the name of a platform-owned ConfigMap in `kube-system`. Its `profile.json` data entry identifies the cluster and describes its existing wildcard DNS domain, storage provisioner, Gateway API ListenerSet support and cert-manager HTTP-01 account. The module reads the profile to provision the namespace's Elasticsearch instance and PVC, network policies, exact HTTP/HTTPS listeners, routes and certificate. The `url` output is the public Citizen endpoint.

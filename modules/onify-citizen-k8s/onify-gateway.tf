@@ -1,7 +1,8 @@
 locals {
-  gateway_stateful = var.gateway_statefulset != null
-  gateway_name     = local.gateway_stateful ? "${local.namespace}-hub-gateway" : "${local.namespace}-gateway"
-  gateway_envs     = merge(try(local.profile.gateway_envs, {}), var.onify_gateway_envs, { PORT = "8686" })
+  gateway_stateful        = var.gateway_statefulset != null
+  gateway_deployment_name = "${local.namespace}-gateway"
+  gateway_name            = local.gateway_stateful ? "${local.namespace}-hub-gateway" : local.gateway_deployment_name
+  gateway_envs            = merge(try(local.profile.gateway_envs, {}), var.onify_gateway_envs, { PORT = "8686" })
 }
 
 moved {
@@ -10,13 +11,13 @@ moved {
 }
 
 resource "kubernetes_deployment_v1" "onify-gateway" {
-  count = local.gateway_stateful ? 0 : 1
+  count = try(var.gateway_statefulset.retain_deployment, true) ? 1 : 0
 
   metadata {
-    name      = local.gateway_name
+    name      = local.gateway_deployment_name
     namespace = local.workload_namespace
     labels = {
-      app = local.gateway_name
+      app = local.gateway_deployment_name
     }
   }
 
@@ -25,14 +26,14 @@ resource "kubernetes_deployment_v1" "onify-gateway" {
 
     selector {
       match_labels = {
-        app = local.gateway_name
+        app = local.gateway_deployment_name
       }
     }
 
     template {
       metadata {
         labels = {
-          app = local.gateway_name
+          app = local.gateway_deployment_name
         }
       }
 
