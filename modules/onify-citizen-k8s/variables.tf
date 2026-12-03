@@ -113,6 +113,12 @@ variable "worker_replicas" {
   default = 1
 }
 
+variable "image_pull_secrets" {
+  description = "Existing registry Secret names in the workload namespace to use for all Citizen pods."
+  type        = list(string)
+  default     = []
+}
+
 variable "gcr_registry_keyfile" {
   description = "Optional path to the Google registry service account key used to pull Citizen images."
   type        = string

@@ -28,9 +28,9 @@ resource "kubernetes_stateful_set" "onify-worker" {
       }
       spec {
         dynamic "image_pull_secrets" {
-          for_each = kubernetes_secret.registry
+          for_each = local.image_pull_secrets
           content {
-            name = image_pull_secrets.value.metadata[0].name
+            name = image_pull_secrets.value
           }
         }
 

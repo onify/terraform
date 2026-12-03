@@ -70,6 +70,31 @@ run "instance_service_and_registry_credentials" {
   }
 }
 
+run "use_external_registry_during_gateway_migration" {
+  command = plan
+  variables {
+    image_pull_secrets = ["external-reader"]
+    gateway_statefulset = {
+      service_name       = "example-test-hub-gateway"
+      retain_deployment  = true
+      image_pull_secrets = ["external-reader", "gateway-reader"]
+    }
+  }
+  assert {
+    condition = (
+      length(kubernetes_secret.registry) == 0 &&
+      alltrue([for pod in [
+        kubernetes_stateful_set.onify-api.spec[0].template[0].spec[0],
+        kubernetes_stateful_set.onify-worker.spec[0].template[0].spec[0],
+        kubernetes_stateful_set.onify-app.spec[0].template[0].spec[0],
+        kubernetes_deployment_v1.onify-gateway[0].spec[0].template[0].spec[0],
+      ] : [for s in pod.image_pull_secrets : s.name] == ["external-reader"]]) &&
+      [for s in kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].image_pull_secrets : s.name] == ["external-reader", "gateway-reader"]
+    )
+    error_message = "All workloads must keep the existing pull Secret and the stable Gateway must add any extra names once."
+  }
+}
+
 run "use_cluster_profile" {
   command = plan
   variables {
