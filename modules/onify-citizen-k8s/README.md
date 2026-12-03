@@ -88,9 +88,13 @@ terraform apply destroy.tfplan
 
 ## Module configuration
 
-In the calling root, configure the Kubernetes provider and set the four image references and `onify_api_envs`. The API client code and instance determine the namespace. The API and worker use `http://<client>-<instance>-elasticsearch:9200` by default. Override `elasticsearch_address` to use another service. The four workloads default to `image_pull_policy = "Always"`. Set it to `"IfNotPresent"` or `"Never"` to override the default. Supply `gcr_registry_keyfile` to pull private images from `eu.gcr.io`. Set `worker_replicas` to scale background processing.
+In the calling root, configure the Kubernetes provider and set the four image references and `onify_api_envs`. The API client code and instance determine the namespace. The API and worker use `http://<client>-<instance>-elasticsearch:9200` by default. Override `elasticsearch_address` to use another service. The four workloads default to `image_pull_policy = "Always"`. Set it to `"IfNotPresent"` or `"Never"` to override the default. Supply `image_pull_secrets` to reference existing namespace Secrets by name, or `gcr_registry_keyfile` for the module to create and manage its own registry Secret. Set `worker_replicas` to scale background processing.
 
 Use the three environment maps for workload settings. Protect Terraform state and saved plans when specifying credentials directly. API and worker share `onify_api_envs`. Use `runtime_secrets` to reference existing namespace Secrets by name for the API, app or gateway. Explicit environment entries take precedence. The gateway listens on port 8686.
+
+Gateway normally runs as a Deployment. Set `gateway_statefulset.service_name` to the governing Service name to use a single pod named `<namespace>-hub-gateway-0`. Use `gateway_service_selector` for Service aliases that route to this pod. The optional `gateway_statefulset.image_pull_policy` and `gateway_statefulset.image_pull_secrets` configure image pulls for this workload.
+
+To migrate a running Gateway, set `gateway_statefulset.retain_deployment = true` on the first apply. This keeps the old Deployment available while Services switch to the ready StatefulSet. Verify the Service endpoints and application traffic, then set the flag to `false` and apply to retire the Deployment.
 
 ## Cluster-managed environments
 
