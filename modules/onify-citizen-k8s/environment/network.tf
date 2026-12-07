@@ -73,7 +73,7 @@ resource "kubernetes_network_policy" "external_https" {
       match_expressions {
         key      = "app"
         operator = "In"
-        values   = [for role in ["api", "worker", "gateway"] : "${var.namespace}-${role}"]
+        values   = [for role in ["api", "worker", "hub-gateway"] : "${var.namespace}-${role}"]
       }
     }
     policy_types = ["Egress"]

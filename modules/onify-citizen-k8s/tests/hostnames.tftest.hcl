@@ -35,6 +35,10 @@ run "dev1_default_hostnames" {
     condition     = toset(values(local.hosts)) == toset(["sok-dev.dev1.onify.io", "sok-dev.onify.net"]) && output.url == "https://sok-dev.dev1.onify.io"
     error_message = "The dev1 profile must serve both automatic hostnames and keep the primary URL."
   }
+  assert {
+    condition     = contains(one(one(kubernetes_network_policy.external_https.spec[0].pod_selector).match_expressions).values, "sok-dev-hub-gateway")
+    error_message = "The profile must allow public HTTPS from the Gateway StatefulSet."
+  }
 }
 
 run "sokigo_and_custom_domains" {

@@ -92,9 +92,9 @@ In the calling root, configure the Kubernetes provider and set the four image re
 
 Use the three environment maps for workload settings. Protect Terraform state and saved plans when specifying credentials directly. API and worker share `onify_api_envs`. Use `runtime_secrets` to reference existing namespace Secrets by name for the API, app or gateway. Explicit environment entries take precedence. The gateway listens on port 8686.
 
-Gateway normally runs as a Deployment. Set `gateway_statefulset.service_name` to the governing Service name to use a single pod named `<namespace>-hub-gateway-0`. Use `gateway_service_selector` for Service aliases that route to this pod. The optional `gateway_statefulset.image_pull_policy` and `gateway_statefulset.image_pull_secrets` configure image pulls for this workload.
+Gateway runs as a single StatefulSet pod named `<namespace>-hub-gateway-0`. Its default governing Service is `onify-citizen-gateway`. Keep `gateway_statefulset.service_name` when an existing installation uses another governing Service. Changing that name can replace the StatefulSet. The optional `image_pull_policy` and `image_pull_secrets` fields in the same object override image pulls for Gateway. Use `gateway_service_selector` for Service aliases.
 
-To migrate a running Gateway, set `gateway_statefulset.retain_deployment = true` on the first apply. This keeps the old Deployment available while Services switch to the ready StatefulSet. Verify the Service endpoints and application traffic, then set the flag to `false` and apply to retire the Deployment.
+For a running Gateway Deployment, use the [migration revision](https://github.com/onify/terraform/tree/d9dbcff3b7f4094d0326e19496cb123be892e5ca/modules/onify-citizen-k8s) first. Allow the new pod label `app=<namespace>-hub-gateway` in the relevant network policies. Set the intended `gateway_statefulset.service_name` and `retain_deployment = true` on that revision, apply, and verify that the Services route to the ready pod and that Gateway has the required connectivity. Set `retain_deployment = false` and apply to retire the Deployment. Then upgrade to this version. Existing StatefulSets retain their Terraform state address.
 
 ## Cluster-managed environments
 
