@@ -1,6 +1,8 @@
 locals {
-  gateway_name = "${local.namespace}-hub-gateway"
-  gateway_envs = merge(try(local.profile.gateway_envs, {}), var.onify_gateway_envs, { PORT = "8686" })
+  # Preserve the StatefulSet identity of installations with a custom governing Service.
+  gateway_service_name = "onify-citizen-gateway"
+  gateway_name         = var.gateway_statefulset.service_name == local.gateway_service_name ? "${local.namespace}-gateway" : "${local.namespace}-hub-gateway"
+  gateway_envs         = merge(try(local.profile.gateway_envs, {}), var.onify_gateway_envs, { PORT = "8686" })
 }
 
 resource "kubernetes_stateful_set_v1" "onify-gateway" {
@@ -83,7 +85,7 @@ resource "kubernetes_service_v1" "onify-gateway" {
   lifecycle { create_before_destroy = true }
 
   metadata {
-    name      = "onify-citizen-gateway"
+    name      = local.gateway_service_name
     namespace = kubernetes_namespace.customer_namespace.metadata[0].name
     labels = {
       app = local.gateway_name

@@ -36,8 +36,10 @@ run "dev1_default_hostnames" {
     error_message = "The dev1 profile must serve both automatic hostnames and keep the primary URL."
   }
   assert {
-    condition     = contains(one(one(kubernetes_network_policy.external_https.spec[0].pod_selector).match_expressions).values, "sok-dev-hub-gateway")
-    error_message = "The profile must allow public HTTPS from the Gateway StatefulSet."
+    condition = toset(one(one(kubernetes_network_policy.external_https.spec[0].pod_selector).match_expressions).values) == toset([
+      "sok-dev-api", "sok-dev-worker", "sok-dev-gateway", "sok-dev-hub-gateway"
+    ])
+    error_message = "The profile must allow public HTTPS for the API, worker and both Gateway identities during a rename."
   }
 }
 
