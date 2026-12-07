@@ -62,22 +62,28 @@ variable "onify_app_envs" {
 }
 
 variable "gateway_statefulset" {
-  description = "Run Gateway as a single <namespace>-hub-gateway StatefulSet. Supply the governing Service name. Registry Secret names reference credentials already present in the workload namespace."
+  description = "Optional overrides for the Gateway StatefulSet's governing Service and image pulls."
   type = object({
-    service_name       = string
+    service_name       = optional(string, "onify-citizen-gateway")
     image_pull_policy  = optional(string)
     image_pull_secrets = optional(list(string), [])
     retain_deployment  = optional(bool, false)
   })
-  default = null
+  default  = {}
+  nullable = false
 
   validation {
-    condition = var.gateway_statefulset == null ? true : (
+    condition = (
       length(var.gateway_statefulset.service_name) <= 63 &&
       can(regex("^[a-z]([-a-z0-9]*[a-z0-9])?$", var.gateway_statefulset.service_name)) &&
       (var.gateway_statefulset.image_pull_policy == null ? true : contains(["Always", "IfNotPresent", "Never"], var.gateway_statefulset.image_pull_policy))
     )
     error_message = "Set a valid governing Service name and an optional Kubernetes image pull policy."
+  }
+
+  validation {
+    condition     = !var.gateway_statefulset.retain_deployment
+    error_message = "This version runs Gateway as a StatefulSet only. For a staged cutover from a Deployment, first use the migration revision documented in the module README."
   }
 }
 
