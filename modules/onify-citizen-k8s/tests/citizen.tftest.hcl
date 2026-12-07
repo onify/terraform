@@ -38,7 +38,7 @@ run "plan_existing_cluster" {
   assert {
     condition = (
       kubernetes_stateful_set_v1.onify-gateway[0].spec[0].service_name == kubernetes_service_v1.onify-gateway.metadata[0].name &&
-      kubernetes_stateful_set_v1.onify-gateway[0].metadata[0].name == "example-test-hub-gateway" &&
+      kubernetes_stateful_set_v1.onify-gateway[0].metadata[0].name == "example-test-gateway" &&
       output.gateway_service_selector.app == kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].metadata[0].labels.app &&
       length(kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].volume) == 0 &&
       length(kubernetes_stateful_set_v1.onify-gateway[0].spec[0].template[0].spec[0].container[0].volume_mount) == 0 &&
